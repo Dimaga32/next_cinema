@@ -1,0 +1,71 @@
+generator client {
+  provider = "prisma-client"
+  output       = "./generated/prisma"
+  moduleFormat        = "esm"
+  generatedFileExtension = "ts"
+  importFileExtension = "ts"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model sessions {
+  sessionId          Int                   @id @default(autoincrement()) @map("session_id")
+  sessionFilmName    String                @map("session_film_name") @db.VarChar(64)
+  sessionDescription String?               @map("session_description") @db.VarChar(256)
+  sessionHall        Int                   @map("session_hall")
+  sessionStatus      sesession_status_type @default(will_go) @map("session_status")
+  sessionPlaces      Json                  @map("session_places")
+  sessionDataTime    String?               @map("session_data_time") @db.VarChar(16)
+  sessionTicketPrice Int                   @map("session_ticket_price")
+  sessionPngHref     String                @default("") @map("session_ticket_png_href")
+  tickets            Tickets[]
+  @@map("sessions")
+}
+
+model Users {
+  userId                Int            @id @default(autoincrement()) @map("user_id")
+  userName              String         @map("user_name") @db.VarChar(32)
+  userEmail             String         @unique @map("user_email") @db.VarChar(64)
+  userPhone             String?        @unique @map("user_phone") @db.VarChar(16)
+  userVerified          Boolean        @default(false) @map("user_verified")
+  userRole              user_role_type @default(user) @map("user_role")
+  userPasswordHash      String         @map("user_password_hash")
+  userHref              String         @default("defaultUserHref.png") @map("user_href")
+  tickets               Tickets[]
+
+  @@map("users")
+}
+
+model Tickets {
+  ticketId  Int          @id @default(autoincrement()) @map("ticket_id")
+  userId    Int          @map("user_id")
+  sessionId Int          @map("session_id")
+  status    TicketStatus @default(in_cart) @map("ticket_status")
+  place     Int[]        @map("ticket_place")
+  session   sessions     @relation(fields: [sessionId], references: [sessionId], onDelete: Cascade, onUpdate: NoAction)
+  user      Users        @relation(fields: [userId], references: [userId], onDelete: Cascade, onUpdate: NoAction)
+
+  @@map("tickets")
+}
+
+enum TicketStatus {
+  in_cart   @map("in cart")
+  purchased
+  paid
+  cancelled
+
+  @@map("ticket_status_type")
+}
+
+enum sesession_status_type {
+  goes
+  will_go @map("will_go")
+  went
+}
+
+enum user_role_type {
+  user
+  admin
+}
